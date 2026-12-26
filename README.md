@@ -1,5 +1,7 @@
 # openAgent · isolated communication
 
+[Feature 003 pilot companion](pilot/README.md) packages the existing RC1 wheel and tests two native protocols with synthetic peers. Live deployment remains on hold.
+
 A browser can send a question to a selected agent session. An independent Python client receives a reference, fetches the authorized message and submits an attributed reply. The service records acceptance, delivery, acknowledgement and answer separately.
 
 [Project assembly](https://github.com/opensoft/openAgent) · [Architecture](https://github.com/opensoft/openAgent-spec/blob/main/docs/architecture.md) · [Acceptance scenarios](https://github.com/opensoft/openAgent-spec/blob/main/openspec/changes/establish-openagent-architecture/specs/collaboration-service/spec.md)

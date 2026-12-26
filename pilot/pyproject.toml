@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools==78.1.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openagent-pilot"
+version = "0.1.0.dev3"
+description = "Isolated companion for openAgent v0.1.0-rc.1"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+dependencies = ["openagent==0.1.0rc1"]
+
+[tool.setuptools]
+packages = ["openagent_pilot"]
