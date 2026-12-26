@@ -1,21 +1,47 @@
-# openAgent implementation
+# openAgent · isolated communication
 
-This is the implementation workspace for [openAgent](https://github.com/opensoft/openAgent). It currently contains the project scaffold. There is no runnable server, client, migration or installer here yet.
+A browser can send a question to a selected agent session. An independent Python client receives a reference, fetches the authorized message and submits an attributed reply. The service records acceptance, delivery, acknowledgement and answer separately.
 
-Start with the [illustrated architecture](https://github.com/opensoft/openAgent-spec/blob/main/docs/architecture.md) and [acceptance scenarios](https://github.com/opensoft/openAgent-spec/blob/main/openspec/changes/establish-openagent-architecture/specs/collaboration-service/spec.md).
+[Project assembly](https://github.com/opensoft/openAgent) · [Architecture](https://github.com/opensoft/openAgent-spec/blob/main/docs/architecture.md) · [Acceptance scenarios](https://github.com/opensoft/openAgent-spec/blob/main/openspec/changes/establish-openagent-architecture/specs/collaboration-service/spec.md)
 
-The proposed first proof is a browser asking a simulated remote agent a question. It should demonstrate durable acceptance, one current session assignment, scoped retrieval and one attributed answer during a retry. Keep this proof isolated from live identities, worker execution and existing conversations.
+## Run the isolated suite
 
-Future work should reuse compatible [AgentTower](https://github.com/opensoft/AgentTower) interfaces, keep room membership and history in agentRooms, and exercise both through the same public APIs used by independent clients. The [delivery sequence](https://github.com/opensoft/openAgent-spec/blob/main/openspec/changes/establish-openagent-architecture/tasks.md) records the planned checks.
+Use Linux x86-64, Docker, Bash, Git and npm. Use a local checkout of [AgentTower at the tested revision](https://github.com/opensoft/AgentTower/tree/8a27d21613fc127681d4c5aa2c5b063618276545). The adapter imports its Python client and the tests instantiate its registry, agent service and local socket server. The checkout is mounted read-only. No live daemon, agent account, user profile, board or hosted database participates.
 
-Clone the assembly to pair this repository with the intended specification revision.
+Run from this repository or the assembly's `code/` directory. Set `AGENTTOWER_SRC` to the absolute path of that checkout's `src/` directory. Dependency preparation needs network access. The suite runs with a separate network namespace containing only loopback.
 
 ```sh
-git clone --recurse-submodules https://github.com/opensoft/openAgent.git
-cd openAgent
-python3 scripts/bootstrap.py
+export AGENTTOWER_SRC=/absolute/path/to/AgentTower/src
+docker pull postgres:17.12-bookworm
+docker pull python:3.12-slim-bookworm
+docker pull mcr.microsoft.com/playwright:v1.62.0-noble
+tests/prepare.sh
+tests/run.sh
 ```
 
-## Scaffold attribution
+The preparation step installs the [locked Python wheels](requirements.lock) and [browser driver](tests/package-lock.json) under `.venv/`. The [runner](tests/run.sh) creates a disposable PostgreSQL cluster on a memory filesystem, starts the tests in that network namespace, then dumps and restores a synthetic database before removing the cluster. It publishes no ports. The database accepts local fixture connections without passwords inside this namespace. Keep this setting confined to the test runner.
 
-This repository uses templates from [openRepoShape](https://github.com/opensoft/openRepoShape/tree/472b3914883bd11bbff3a3ff3efa3125e36191e8) under [Apache 2.0](LICENSE.openRepoShape). The original openAgent material has no project license selected yet.
+## Integration guide
+
+| Component | Entry point | Boundary |
+| --- | --- | --- |
+| AgentTower discovery | [tower.py](src/openagent/tower.py) | Read `list_agents(active_only=true)` from the explicitly supplied socket. Only matching, pre-approved registrations become candidates. |
+| Database | [schema.sql](src/openagent/schema.sql) | Apply with a migration principal. Supply separate DSNs for `oa_tower` and `oa_rooms`. The roles own separate write permissions. |
+| Application | [api.py](src/openagent/api.py) | Inject a current identity resolver, a scoped directory and a clock. The test resolver in [test_http.py](tests/test_http.py) is synthetic. The product has no default user. |
+| Human client | [web](src/openagent/web) | Assumes an authenticated origin. Sends direct questions and refreshes history. Retains the retry key during an uncertain send on the current page. |
+| Independent client | [client.py](src/openagent/client.py) | Explicit renewal, pull, delivery, fetch, acknowledgement, answer and withdrawal. The caller supplies the answer. |
+| Outbox and policy | [delivery.py](src/openagent/delivery.py), [rooms.py](src/openagent/rooms.py) | Check audience, assignment and generation again at use. Only a question creates a notification. |
+| Handoffs | [integrations.py](src/openagent/integrations.py) | The approval owner must provide a stable, globally unique publication ID for an exact approved revision and destination. The board adapter must deduplicate that ID. |
+| Offline recovery | [recovery.py](src/openagent/recovery.py) | Keep service traffic suspended. Use independent current admission and delivery decisions before restart. Rebuild presence with fresh session IDs. |
+
+Read `GET /capabilities` first. Requests under `/api/tower` and `/api/rooms` must provide the component's `X-API-Major`, `X-Authorization-Profile` and an externally resolved bearer identity. Use `X-Require` for mandatory operations. Each configured scope represents a single authorized domain, community and project context. Create separate scopes for distinct audiences.
+
+For pull delivery, process each `event` and `generation` together. Page with `after` using the last event ID. Start each new polling pass from the beginning to pick up new events and redeliveries. A reply retry uses the original event key. An expired or uncertain outcome requires receipt reconciliation. A notification never contains a prompt or executable operation.
+
+## Qualification boundary
+
+Only synthetic profiles and manually supplied replies have been exercised. Production identity binding, native runtime wake, cross-device connectivity, external policy integration, deployment sizing, long-term retention and live board cutover remain open. The implementation includes no workload dispatch or administrator interface.
+
+## License
+
+[Apache 2.0](LICENSE), matching openRepoTools. The project uses templates from [openRepoShape](https://github.com/opensoft/openRepoShape/tree/472b3914883bd11bbff3a3ff3efa3125e36191e8). AgentTower is an external dependency.

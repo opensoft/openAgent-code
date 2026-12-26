@@ -1,0 +1,7 @@
+{
+  "name": "openagent-isolated-browser",
+  "private": true,
+  "dependencies": {
+    "playwright": "1.62.0"
+  }
+}
