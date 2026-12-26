@@ -67,8 +67,15 @@ function refusal(status, code) {
   return "This operation is unavailable. Refresh to check your access.";
 }
 
-async function api(path, data) {
-  const response = await fetch("/api/" + path, {
+async function api(path, data, params) {
+  const segments = path.split("/");
+  if (!segments.every((segment) => /^[a-zA-Z0-9-]+$/.test(segment)))
+    throw new Error("Invalid conversation path.");
+  const url = new URL("/api/" + path, location.origin);
+  if (params) url.search = params.toString();
+  const response = await fetch(url, {
+    mode: "same-origin",
+    redirect: "error",
     headers: {
       "X-API-Major": "1",
       "X-Authorization-Profile": "bound-v1",
@@ -271,7 +278,7 @@ async function history() {
   const items = [];
   let page;
   do {
-    page = await api("rooms/" + current.id + "/messages?" + params);
+    page = await api("rooms/" + current.id + "/messages", undefined, params);
     items.push(...page.items);
     if (page.next) params.set("after", page.next);
   } while (page.items.length === 50);
@@ -294,7 +301,7 @@ async function history() {
   if (page.next && !search)
     await api("rooms/" + current.id + "/confirm/" + page.next, {});
 }
-async function status() {
+async function showReceipt() {
   if (!receiptKey) return;
   const r = await api("rooms/" + current.id + "/receipt/" + receiptKey);
   const labels = ["Accepted"];
@@ -319,7 +326,7 @@ async function refresh() {
   membership = await api("rooms/" + current.id + "/members");
   members();
   await history();
-  await status();
+  await showReceipt();
   $("tools").hidden = false;
   $("compose").hidden =
     current.closed || (current.kind === "direct" && !current.peer);

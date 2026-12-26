@@ -43,6 +43,20 @@ async function direct(page, peer) {
   await page.getByRole("heading", { name: "Chat with " + peer }).waitFor();
   await ask(page);
 }
+async function verifySearch(page) {
+  const term = "review / notes & dates? #1 + 2";
+  const request = page.waitForRequest((req) => {
+    const url = new URL(req.url());
+    return url.searchParams.get("query") === term;
+  });
+  await page.locator("#term").fill(term);
+  await page.locator("#search button").first().click();
+  const url = new URL((await request).url());
+  assert.equal(url.origin, origin);
+  assert.match(url.pathname, /^\/api\/rooms\/[a-f0-9]{32}\/messages$/);
+  assert.deepEqual([...url.searchParams.keys()], ["limit", "query"]);
+  await page.getByText("No matching messages.", { exact: true }).waitFor();
+}
 async function branch(browser, page) {
   const guest = await participant(browser, "bob");
   await page.locator("#people").click();
@@ -62,6 +76,7 @@ async function branch(browser, page) {
   await guest.locator("textarea").fill("Follow up");
   await guest.getByText("Post message").click();
   await page.getByText("Reply to #1", { exact: true }).waitFor();
+  await verifySearch(page);
   await page.locator("#term").fill("Restricted");
   await page.locator("#search button").first().click();
   await page

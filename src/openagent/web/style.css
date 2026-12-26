@@ -74,6 +74,7 @@ label {
   color: var(--sub);
 }
 h1 {
+  overflow-wrap: anywhere;
   font-size: 1.2rem;
   letter-spacing: -0.02em;
 }
@@ -144,6 +145,7 @@ section {
   min-width: 0;
 }
 #messages {
+  min-height: 125px;
   flex: 1;
   overflow: auto;
   padding: 20px 26px;
@@ -327,15 +329,9 @@ nav .invitation {
   display: inline-block;
   padding: 4px 6px;
 }
-h1 {
-  overflow-wrap: anywhere;
-}
 aside,
 section {
   overflow-y: auto;
-}
-#messages {
-  min-height: 125px;
 }
 @media (max-width: 720px) {
   #tools {

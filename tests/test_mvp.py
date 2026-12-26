@@ -172,8 +172,9 @@ def test_no_command_or_execution_path(service):
         assert b.automatic(item, synthetic_answer) is None
         assert b.automatic(item, lambda *_: pytest.fail("repeated refusal")) is None
         assert a.outcome("denied")["answer"] is None
+        refused = b.http.post("/api/rooms/events/execute", json=item)
         with pytest.raises(httpx.HTTPStatusError) as err:
-            b.http.post("/api/rooms/events/execute", json=item).raise_for_status()
+            refused.raise_for_status()
         assert err.value.response.status_code == 404
     finally:
         a.close()

@@ -23,7 +23,7 @@ tests/prepare.sh
 tests/run.sh
 ```
 
-The preparation step installs the [locked Python wheels](requirements.lock) and [browser driver](tests/package-lock.json) under `.venv/`. The [runner](tests/run.sh) creates a disposable PostgreSQL cluster on a memory filesystem, starts the tests in that network namespace, then dumps and restores a synthetic database before removing the cluster. It publishes no ports. The database accepts local fixture connections without passwords inside this namespace. Keep this setting confined to the test runner.
+The preparation step installs the [locked Python wheels](requirements.txt) and [browser driver](tests/package-lock.json) under `.venv/`. The [runner](tests/run.sh) creates a disposable PostgreSQL cluster on a memory filesystem, starts the tests in that network namespace, then dumps and restores a synthetic database before removing the cluster. It publishes no ports. The database accepts local fixture connections without passwords inside this namespace. Keep this setting confined to the test runner.
 
 ## Release candidate v0.1.0-rc.1
 
