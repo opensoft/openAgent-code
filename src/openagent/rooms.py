@@ -139,12 +139,14 @@ class Rooms:
 
                 agent_membership(db, a, r, action, self.clock())
             owner = r["owner_id"] == a.name
-            if action == "archive":
+            if action in ("archive", "invite", "revoke"):
                 require(owner)
+                self.joined(db, room, a.name)
+            if action == "archive":
                 db.execute("UPDATE rooms.room SET closed=true WHERE id=%s", (room,))
                 return
             if action in ("invite", "revoke"):
-                require(owner and target and target != a.name)
+                require(target and target != a.name)
                 self.person(a, target)
                 if action == "invite":
                     require(not r["closed"] and r["kind"] != "direct")
