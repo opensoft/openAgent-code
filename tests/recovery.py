@@ -31,6 +31,7 @@ rooms = Rooms(
 )
 relay = Delivery(rooms)
 a = Actor("test", "human", operator=True)
+former = Actor("test", "former")
 old = Actor(
     "test", "bot", "old-session", "device", "codex", "fixture", 900, "scoped", 3, 800
 )
@@ -51,7 +52,10 @@ if mode == "seed":
     room = rooms.create(a, "Restore", "direct", "bot")
     other = rooms.create(a, "Project", "private")
     rooms.membership(a, other, "invite", "former")
-    rooms.membership(Actor("test", "former"), other, "accept")
+    rooms.membership(former, other, "accept")
+    retained = rooms.create(former, "Retained", "private")
+    rooms.membership(former, retained, "invite", a.name)
+    rooms.membership(a, retained, "accept")
     for key in ("complete", "pending"):
         rooms.post(a, room, "Question", key, "bot")
         (event,) = relay.poll(old)
@@ -66,7 +70,13 @@ else:
 
     refused(lambda: recover(False))
     recover(True)
-    assert not rooms.list_rooms(Actor("test", "former"))
+    assert not rooms.list_rooms(former)
+    retained = next(r["id"] for r in rooms.list_rooms(a) if r["title"] == "Retained")
+    refused(lambda: rooms.membership(former, retained, "invite", "bot"))
+    refused(lambda: rooms.membership(former, retained, "revoke", a.name))
+    refused(lambda: rooms.membership(former, retained, "archive"))
+    assert rooms.members(a, retained) == {"owner": False, "members": [a.name]}
+    rooms.post(a, retained, "Membership retained", "confirmed")
     refused(lambda: tower.renew(old))
     fresh = replace(old, session="fresh", registration="new")
     tower.renew(fresh)
