@@ -25,6 +25,9 @@ from .identity import (
 )
 from .protocols import Claude, Codex, Halt, Pipe, check
 
+ENDPOINT_FILE = "endpoint.json"
+PERMIT_FILE = "permit.json"
+
 
 class Endpoint(Record):
     scope: Name
@@ -71,8 +74,8 @@ class LocalAuth(httpx.Auth):
         self.stamp = fingerprint(endpoint.scope, endpoint.revision, endpoint.member)
 
     def current(self):
-        check(read_record(self.root / "endpoint.json", Endpoint) == self.endpoint)
-        permit = read_record(self.root / "permit.json", Permit)
+        check(read_record(self.root / ENDPOINT_FILE, Endpoint) == self.endpoint)
+        permit = read_record(self.root / PERMIT_FILE, Permit)
         check(permit.enabled and permit.binding == self.stamp)
         check(permit.issued <= time.time() < permit.expires <= permit.issued + 60)
         return permit
@@ -230,14 +233,14 @@ def supervisor_paths():
     for folder in (root, state):
         check(folder.is_dir() and not folder.is_symlink())
     journal = state / "turns.sqlite"
-    for file in (root / "endpoint.json", root / "permit.json", journal):
+    for file in (root / ENDPOINT_FILE, root / PERMIT_FILE, journal):
         check(not file.is_symlink())
     return root, journal
 
 
 def run(source, sink):
     root, store = supervisor_paths()
-    endpoint = read_record(root / "endpoint.json", Endpoint)
+    endpoint = read_record(root / ENDPOINT_FILE, Endpoint)
     auth = LocalAuth(root, endpoint)
     auth.current()
     stop = threading.Event()
