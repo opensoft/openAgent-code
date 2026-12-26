@@ -9,11 +9,17 @@ import time
 import unittest
 from contextlib import closing
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import httpx
 from lab import AGENTS, ORIGIN, PEOPLE, make_plan, project, put, stamp
-from openagent_pilot.adapter import Endpoint, Journal, LocalAuth, Runner
+from openagent_pilot.adapter import (
+    Endpoint,
+    Journal,
+    LocalAuth,
+    Runner,
+    supervisor_paths,
+)
 from openagent_pilot.identity import Admission, Plan
 from openagent_pilot.protocols import Claude, Codex, Halt, Pipe, instruction
 from openagent_pilot.service import dsn
@@ -47,6 +53,29 @@ class Policy(unittest.TestCase):
         put(self.state, state)
         self.assertFalse(self.admission.active())
         self.assertIsNone(self.admission.resolve(self.ticket))
+
+    def test_supervisor_rejects_path_arguments(self):
+        with patch("sys.argv", ["adapter", "config", "store"]), self.assertRaises(Halt):
+            supervisor_paths()
+
+    def test_private_journal_and_input_roots(self):
+        config = self.root / "input"
+        config.mkdir()
+        state = self.root / "state"
+        state.mkdir()
+        with (
+            patch("sys.argv", ["adapter"]),
+            patch.object(Path, "cwd", return_value=self.root),
+        ):
+            journal = state / "turns.sqlite"
+            self.assertEqual(supervisor_paths(), (config, journal))
+            journal.symlink_to(self.root / "other")
+            with self.assertRaises(Halt):
+                supervisor_paths()
+            journal.unlink()
+            (config / "permit.json").symlink_to(self.root / "other")
+            with self.assertRaises(Halt):
+                supervisor_paths()
 
     def test_roles_and_budget(self):
         human = self.admission.resolve(self.keys["human"])
@@ -182,7 +211,9 @@ class Policy(unittest.TestCase):
                 "Authorization"
             ]
 
-        self.assertTrue(header(ORIGIN + "/api") == "Bearer " + self.ticket)
+        self.assertTrue(
+            secrets.compare_digest(header(ORIGIN + "/api"), "Bearer " + self.ticket)
+        )
         other = secrets.token_urlsafe(32)
         put(path, {**permit, "ticket": other})
         self.assertTrue(header(ORIGIN + "/api").endswith(other))
@@ -287,8 +318,9 @@ class Protocol(unittest.TestCase):
             peer = Codex(wire, "one")
             peer._rpc = Mock(return_value={"turn": {"id": "t"}})
             wire.read.return_value = event
+            deadline = time.monotonic() + 1
             with self.assertRaises(Halt):
-                peer.exchange("ask", MARKER, time.monotonic() + 1)
+                peer.exchange("ask", MARKER, deadline)
             wire.send.assert_not_called()
 
     def test_claude_rejects_wrong_reference_and_other_tools(self):
@@ -303,8 +335,10 @@ class Protocol(unittest.TestCase):
                     "arguments": {"reference": "stale", "response": MARKER},
                 },
             }
+            peer = Claude(wire)
+            deadline = time.monotonic() + 1
             with self.assertRaises(Halt):
-                Claude(wire).exchange("ask", MARKER, time.monotonic() + 1)
+                peer.exchange("ask", MARKER, deadline)
             wire.send.assert_called_once()
 
     def test_closed_malformed_oversized_or_stalled_transport(self):
@@ -312,10 +346,13 @@ class Protocol(unittest.TestCase):
             stop = threading.Event()
             wire = Pipe(io.BytesIO(data), io.BytesIO(), stop)
             self.assertTrue(stop.wait(1))
+            deadline = time.monotonic() + 1
             with self.assertRaises(Halt):
-                wire.read(time.monotonic() + 1)
+                wire.read(deadline)
+        stalled = Mock(stop=threading.Event())
+        deadline = time.monotonic() - 1
         with self.assertRaises(Halt):
-            Pipe.read(Mock(stop=threading.Event()), time.monotonic() - 1)
+            Pipe.read(stalled, deadline)
 
 
 if __name__ == "__main__":

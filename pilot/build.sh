@@ -20,6 +20,7 @@ if compgen -G "$ctx/image/wheels/openagent*.whl" >/dev/null; then
 fi
 cp "$wheel" "$ctx/image/wheels/"
 cp pilot/Dockerfile "$ctx/image/"
+cp pilot/requirements.txt "$ctx/image/candidate.txt"
 # Only the pinned runtime dependency closure. pip verifies hashes and dependencies.
 grep -ivE '^(pytest|iniconfig|pluggy|Pygments)==' requirements.txt > "$ctx/image/requirements.txt"
 (

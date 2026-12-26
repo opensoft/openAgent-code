@@ -29,11 +29,11 @@ class Peer:
         self.process = subprocess.Popen(
             [
                 sys.executable,
+                "-P",
                 "-m",
                 "openagent_pilot.adapter",
-                str(LAB / name),
-                str(LAB / name / "test.sqlite"),
             ],
+            cwd=LAB / name,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

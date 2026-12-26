@@ -88,7 +88,7 @@ def publish(plan, keys, requests, general, enabled=True):
     for b in plan["members"][1:]:
         name = b["alias"]
         put(
-            LAB / name / "permit.json",
+            LAB / name / "input" / "permit.json",
             {
                 "enabled": enabled,
                 "issued": now - 1,
@@ -109,8 +109,9 @@ def prepare():
     put(SERVICE / "plan.json", plan)
     for member in plan["members"][1:]:
         name = member["alias"]
-        folder = LAB / name
-        folder.mkdir()
+        folder = LAB / name / "input"
+        folder.mkdir(parents=True, mode=0o700)
+        (LAB / name / "state").mkdir(mode=0o700)
         put(
             folder / "endpoint.json",
             {

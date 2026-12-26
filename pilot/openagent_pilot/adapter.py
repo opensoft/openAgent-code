@@ -221,7 +221,22 @@ def verify_capabilities(client):
         check(operations.issubset(caps[name]["operations"]))
 
 
-def run(root, store, source, sink):
+def supervisor_paths():
+    # Launch in a dedicated supervisor-owned working directory, one per binding.
+    check(len(sys.argv) == 1)
+    base = Path.cwd()
+    root = base / "input"
+    state = base / "state"
+    for folder in (root, state):
+        check(folder.is_dir() and not folder.is_symlink())
+    journal = state / "turns.sqlite"
+    for file in (root / "endpoint.json", root / "permit.json", journal):
+        check(not file.is_symlink())
+    return root, journal
+
+
+def run(source, sink):
+    root, store = supervisor_paths()
     endpoint = read_record(root / "endpoint.json", Endpoint)
     auth = LocalAuth(root, endpoint)
     auth.current()
@@ -255,12 +270,12 @@ def run(root, store, source, sink):
 
 if __name__ == "__main__":
     try:
-        if len(sys.argv) != 3:
-            raise Halt("operator configuration and journal required")
         import os
 
+        os.umask(0o077)
+
         with os.fdopen(os.dup(sys.stdin.fileno()), "rb", buffering=0) as incoming:
-            run(Path(sys.argv[1]), Path(sys.argv[2]), incoming, sys.stdout.buffer)
+            run(incoming, sys.stdout.buffer)
     except (
         Halt,
         httpx.HTTPError,

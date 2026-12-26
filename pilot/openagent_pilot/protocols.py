@@ -68,6 +68,10 @@ def instruction(mode, marker):
     return text, expected
 
 
+RATE_LIMITS = "account/rateLimits/updated"
+THREAD_STATUS = "thread/status/changed"
+
+
 class Codex:
     """App Server client for one independently approved dedicated thread."""
 
@@ -96,8 +100,8 @@ class Codex:
                 data.get("method")
                 in {
                     "thread/started",
-                    "thread/status/changed",
-                    "account/rateLimits/updated",
+                    THREAD_STATUS,
+                    RATE_LIMITS,
                     "model/availabilityChanged",
                 }
             )
@@ -133,8 +137,8 @@ class Codex:
                 "id" not in item
                 and item.get("method")
                 in {
-                    "thread/status/changed",
-                    "account/rateLimits/updated",
+                    THREAD_STATUS,
+                    RATE_LIMITS,
                     "thread/tokenUsage/updated",
                 }
             )
@@ -153,13 +157,26 @@ class Codex:
         )
         turn = result["turn"]["id"]
         check(isinstance(turn, str) and turn)
+        return self._read_turn(turn, wanted, deadline)
+
+    @staticmethod
+    def _item(method, event, turn, wanted, answer):
+        check(event["turnId"] == turn)
+        item = event["item"]
+        check(item["type"] in {"agentMessage", "userMessage", "reasoning"})
+        if method == "item/completed" and item["type"] == "agentMessage":
+            check(answer is None and item["text"] == wanted)
+            return wanted
+        return answer
+
+    def _read_turn(self, turn, wanted, deadline):
         answer = None
         while True:
             data = self.pipe.read(deadline)
             # Server requests (including any approval or tool request) never run.
             check("id" not in data)
             method = data["method"]
-            if method == "account/rateLimits/updated":
+            if method == RATE_LIMITS:
                 continue
             event = data["params"]
             check(event.get("threadId") == self.thread)
@@ -173,12 +190,7 @@ class Codex:
             if method == "turn/started":
                 check(event["turn"]["id"] == turn)
             elif method in {"item/started", "item/completed"}:
-                check(event["turnId"] == turn)
-                item = event["item"]
-                check(item["type"] in {"agentMessage", "userMessage", "reasoning"})
-                if method == "item/completed" and item["type"] == "agentMessage":
-                    check(answer is None and item["text"] == wanted)
-                    answer = wanted
+                answer = self._item(method, event, turn, wanted, answer)
             else:
                 check(
                     method
@@ -187,7 +199,7 @@ class Codex:
                         "item/reasoning/summaryTextDelta",
                         "item/reasoning/summaryPartAdded",
                         "item/reasoning/textDelta",
-                        "thread/status/changed",
+                        THREAD_STATUS,
                         "thread/tokenUsage/updated",
                     }
                 )

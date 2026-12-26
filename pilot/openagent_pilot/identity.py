@@ -152,6 +152,10 @@ class Admission:
             return None
         if sum(row.initiate is not None for row in state.participants) > 1:
             return None
+        return self._roster(state, now)
+
+    def _roster(self, state, now):
+        p = self.plan
         result = {}
         aliases = set()
         for row in state.participants:
