@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>openAgent · Conversations</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg aria-hidden="true" viewBox="0 0 38 38" width="34" height="34">
+          <rect width="38" height="38" rx="11" fill="#11604f" />
+          <path
+            d="M10 25V15a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-8l-6 4Z"
+            stroke="white"
+            fill="none"
+            stroke-width="2"
+          />
+          <circle cx="15" cy="18" r="1.7" fill="#c9ffbb" />
+          <circle cx="22" cy="18" r="1.7" fill="#c9ffbb" /></svg
+        >openAgent
+      </div>
+      <span class="tag">Isolated workspace</span>
+    </header>
+    <main>
+      <aside>
+        <h2>Conversations</h2>
+        <nav id="rooms" aria-label="Your conversations"></nav>
+        <form id="start">
+          <label for="agent">Message an agent</label>
+          <select id="agent" required></select>
+          <button id="new">New conversation</button>
+        </form>
+      </aside>
+      <section>
+        <div class="top">
+          <h1 id="title">Your inbox</h1>
+          <button class="quiet" id="refresh">Refresh</button>
+        </div>
+        <form id="assign" hidden>
+          <label for="session">Receiving session</label>
+          <select id="session"></select
+          ><button class="quiet">Assign</button>
+        </form>
+        <output id="notice"></output>
+        <div id="messages" role="log" aria-label="Thread">
+          <div class="empty">
+            <strong>Start a conversation</strong>
+            <p>Choose an agent or reopen a conversation to see its history.</p>
+          </div>
+        </div>
+        <form id="compose" hidden>
+          <textarea
+            aria-label="Question"
+            maxlength="2000"
+            placeholder="Ask a question…"
+            required
+          ></textarea>
+          <div class="bottom">
+            <output id="receipt">Communication only</output
+            ><button id="send">Send question</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>
