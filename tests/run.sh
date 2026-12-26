@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 : "${AGENTTOWER_SRC:?point to the pinned AgentTower src directory}"
 PLAYWRIGHT_IMAGE=${PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright:v1.62.0-noble}
 JS_DEPS=${JS_DEPS:-"$PWD/.venv/js/node_modules"}
+src=${OPENAGENT_TEST_SRC:-"$PWD/src"}
+[[ "$src" = /* && -f "$src/openagent/schema.sql" && -f "$src/openagent/web/index.html" ]]
 [[ -d .venv/isolated/psycopg ]]
 [[ -d "$AGENTTOWER_SRC/agenttower" ]]
 [[ -d "$JS_DEPS/playwright" ]]
@@ -20,7 +22,7 @@ docker exec "$pg" pg_isready -h 127.0.0.1 -U postgres -d openagent_test
 isolated() {
 docker run --rm --pull=never --network "container:$pg" --user "$(id -u):$(id -g)" \
   -e OPENAGENT_TEST_ISOLATED=1 -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e NODE_PATH=/js -e PYTHONPATH=/deps:/tower:/app/src \
-  -v "$PWD/.venv/isolated:/deps:ro" -v "$PWD/src:/app/src:ro" -v "$PWD/tests:/app/tests:ro" \
+  -v "$PWD/.venv/isolated:/deps:ro" -v "$src:/app/src:ro" -v "$PWD/tests:/app/tests:ro" \
   -v "$AGENTTOWER_SRC:/tower:ro" -v "$JS_DEPS:/js:ro" -w /app "$PLAYWRIGHT_IMAGE" \
   python3 "$@"
 }

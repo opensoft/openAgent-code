@@ -25,6 +25,21 @@ tests/run.sh
 
 The preparation step installs the [locked Python wheels](requirements.lock) and [browser driver](tests/package-lock.json) under `.venv/`. The [runner](tests/run.sh) creates a disposable PostgreSQL cluster on a memory filesystem, starts the tests in that network namespace, then dumps and restores a synthetic database before removing the cluster. It publishes no ports. The database accepts local fixture connections without passwords inside this namespace. Keep this setting confined to the test runner.
 
+## Release candidate v0.1.0-rc.1
+
+The Python version is `0.1.0rc1`. The wheel contains the service factory, browser, database schema and independent client. Provide the external AgentTower source, directory, identity resolver and policy described in [OPERATIONS.md](OPERATIONS.md). Installing the wheel starts no service. Use the wheel from the verified release assets. Avoid installing a similarly named package from a public index.
+
+To test an unpacked candidate, prepare the dependencies as above, then use an empty staging directory. Substitute the absolute path to the verified wheel.
+
+```sh
+wheel=/absolute/path/to/openagent-0.1.0rc1-py3-none-any.whl
+stage=$(mktemp -d "$PWD/.venv/candidate.XXXXXX")
+python3 -m pip install --no-index --no-deps --no-compile --target "$stage" "$wheel"
+OPENAGENT_TEST_SRC="$stage" tests/run.sh
+```
+
+The runner mounts this directory in place of `src/`. It exercises the installed files including SQL, JavaScript, CSS and HTML. Use the prepared, locked CPython 3.12 Linux x86-64 dependencies in the disposable test namespace. Native runtime wake and live sign-in remain outside this evaluation.
+
 ## Integration guide
 
 | Component | Entry point | Boundary |
