@@ -95,12 +95,12 @@ def actors(local_tower):
     )
 
 
-@pytest.fixture()
+@pytest.fixture
 def clock():
     return [100]
 
 
-@pytest.fixture()
+@pytest.fixture
 def tower(clock):
     if os.environ.get("OPENAGENT_TEST_ISOLATED") != "1":
         pytest.fail("Use tests/run.sh with a disposable database")

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>openAgent · Conversations</title>
     <link rel="stylesheet" href="/style.css" />
-    <script defer src="/app.js"></script>
+    <script type="module" src="/app.js"></script>
   </head>
   <body>
     <header>
@@ -44,7 +44,7 @@
           <select id="session"></select
           ><button class="quiet">Assign</button>
         </form>
-        <p id="notice" role="status"></p>
+        <output id="notice"></output>
         <div id="messages" role="log" aria-label="Thread">
           <div class="empty">
             <strong>Start a conversation</strong>
@@ -59,7 +59,7 @@
             required
           ></textarea>
           <div class="bottom">
-            <span id="receipt" role="status">Communication only</span
+            <output id="receipt">Communication only</output
             ><button id="send">Send question</button>
           </div>
         </form>

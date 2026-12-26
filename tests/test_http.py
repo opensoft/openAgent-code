@@ -51,10 +51,8 @@ def test_independent_browser_exchange(server):
             assert proc.stdout.readline().strip() == "pending"
             (event,) = receiver.poll()
             question = receiver.receive(event)
-            assert (
-                question["author"] == "alice"
-                and question["body"] == "Which test is due? <b>literal</b>"
-            )
+            assert question["author"] == "alice"
+            assert question["body"] == "Which test is due? <b>literal</b>"
             print("next", file=proc.stdin, flush=True)
             assert select([proc.stdout], [], [], 15)[0]
             assert proc.stdout.readline().strip() == "Accepted · Delivered"
@@ -95,4 +93,5 @@ def test_interface_gates(server, rooms, actors):
         assert not c.get("/api/rooms").json()
         for resource in (rid, "missing"):
             resp = c.get(f"/api/rooms/{resource}/messages")
-            assert resp.status_code == 404 and resp.json() == {"error": "unavailable"}
+            assert resp.status_code == 404
+            assert resp.json() == {"error": "unavailable"}

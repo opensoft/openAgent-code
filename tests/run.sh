@@ -5,9 +5,9 @@ cd "$(dirname "$0")/.."
 : "${AGENTTOWER_SRC:?point to the pinned AgentTower src directory}"
 PLAYWRIGHT_IMAGE=${PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright:v1.62.0-noble}
 JS_DEPS=${JS_DEPS:-"$PWD/.venv/js/node_modules"}
-test -d .venv/isolated/psycopg
-test -d "$AGENTTOWER_SRC/agenttower"
-test -d "$JS_DEPS/playwright"
+[[ -d .venv/isolated/psycopg ]]
+[[ -d "$AGENTTOWER_SRC/agenttower" ]]
+[[ -d "$JS_DEPS/playwright" ]]
 pg=$(docker run -d --rm --pull=never --network none --tmpfs /var/lib/postgresql/data:rw,size=256m \
   -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=openagent_test \
   postgres:17.12-bookworm -c listen_addresses=127.0.0.1)

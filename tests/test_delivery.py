@@ -25,7 +25,8 @@ def test_precommit_fault_and_lost_receipt(rooms, chat, actors, clock):
         receipts = list(
             pool.map(lambda _: rooms.post(a, chat, "question", "same", "bot"), range(4))
         )
-    assert receipts[0]["seq"] == 1 and all(row == receipts[0] for row in receipts)
+    assert receipts[0]["seq"] == 1
+    assert all(row == receipts[0] for row in receipts)
     with rooms.db() as db:
         assert db.execute("SELECT count(*) n FROM rooms.outbox").fetchone()["n"] == 1
     with pytest.raises(Refusal, match="conflict"):
@@ -52,7 +53,9 @@ def test_assignment_restart_and_takeover(rooms, delivery, actors, chat):
     delivery.receive(x, **event, operation="delivered")
     assert delivery.receive(x, **event, operation="fetch")["body"] == "private"
     status = rooms.receipt(a, chat, "q")
-    assert status["delivered"] and not status["acknowledged"] and not status["answer"]
+    assert status["delivered"]
+    assert status["acknowledged"] is None
+    assert status["answer"] is None
     rooms.choose(a, chat, "bot", y.session)
     assert not delivery.poll(x)
     for op in ("delivered", "fetch", "ack", "answer"):
@@ -67,7 +70,8 @@ def test_assignment_restart_and_takeover(rooms, delivery, actors, chat):
     )
     assert not delivery.poll(y)
     status = rooms.receipt(a, chat, "q")
-    assert status["acknowledged"] and status["answer"] == answer["id"]
+    assert status["acknowledged"]
+    assert status["answer"] == answer["id"]
 
 
 def test_racing_answer_and_transfer(rooms, delivery, actors, chat):
@@ -112,8 +116,9 @@ def test_offline_policy_and_expiry(rooms, delivery, actors, chat, clock):
             delivery.receive(
                 inactive, **event, operation="answer", key="denied", body="no"
             )
+    suspended = Delivery(rooms, lambda: False)
     with pytest.raises(Refusal):
-        Delivery(rooms, lambda: False).poll(x)
+        suspended.poll(x)
     assert Delivery(rooms).poll(x) == [event]
     clock[0] += 300
     assert rooms.receipt(a, chat, "q")["expired"]
@@ -168,7 +173,8 @@ def test_both_runtime_profiles_manual_exchange(rooms, delivery, actors):
             x, **event, operation="answer", body="Synthetic response", key="a"
         )
         receipt = rooms.receipt(a, r, "key")
-        assert receipt["responder"] == x.name and receipt["acknowledged"] is None
+        assert receipt["responder"] == x.name
+        assert receipt["acknowledged"] is None
 
 
 def test_event_cursor_and_reply_grant_recheck(rooms, delivery, actors, chat):

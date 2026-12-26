@@ -21,9 +21,9 @@ async function api(path, data) {
   if (!res.ok) {
     const code = (await res.json()).error;
     if (code === "sign_in")
-      throw Error("Sign in through your organization's approved client.");
+      throw new Error("Sign in through your organization's approved client.");
     if (code === "reconcile")
-      throw Error(
+      throw new Error(
         "Retry window closed. Check the original receipt before sending again.",
       );
     if ([401, 404, 422].includes(res.status) && pending) {
@@ -35,7 +35,9 @@ async function api(path, data) {
       $("messages").replaceChildren();
       $("compose").hidden = $("assign").hidden = true;
     }
-    throw Error("This operation is unavailable. Refresh to check your access.");
+    throw new Error(
+      "This operation is unavailable. Refresh to check your access.",
+    );
   }
   return res.json();
 }
@@ -127,7 +129,7 @@ function choices() {
 
 async function openRoom(r) {
   if (pending)
-    throw Error("Resolve the pending send before switching conversations.");
+    throw new Error("Resolve the pending send before switching conversations.");
   room = r.id;
   recipient = r.peer;
   receiptKey = undefined;
@@ -144,8 +146,8 @@ async function openRoom(r) {
 
 $("start").onsubmit = (e) => {
   e.preventDefault();
-  run(async () => {
-    if (pending) throw Error("Resolve the pending send first.");
+  return run(async () => {
+    if (pending) throw new Error("Resolve the pending send first.");
     const peer = $("agent").value;
     const title = "Chat with " + peer;
     const { room: id } = await api("rooms", { title, kind: "direct", peer });
@@ -154,7 +156,7 @@ $("start").onsubmit = (e) => {
 };
 $("assign").onsubmit = (e) => {
   e.preventDefault();
-  run(async () => {
+  return run(async () => {
     await api("tower/select/" + room, {
       recipient,
       session: $("session").value,
@@ -164,7 +166,7 @@ $("assign").onsubmit = (e) => {
 };
 $("compose").onsubmit = (e) => {
   e.preventDefault();
-  run(async () => {
+  return run(async () => {
     if (!input.value.trim()) return;
     pending ??= { body: input.value, key: crypto.randomUUID(), recipient };
     input.readOnly = true;
@@ -184,4 +186,4 @@ $("refresh").onclick = () =>
     choices();
     await read();
   });
-run(list);
+await run(list);
