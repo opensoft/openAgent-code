@@ -1,5 +1,6 @@
 """Pull relay for persistent opaque notifications. No background command runner."""
 
+from .conversation import authorized
 from .rooms import require
 from .tower import Refusal
 
@@ -81,7 +82,7 @@ class Delivery:
         self._live(a)
         with self.rooms.db() as db:
             message = db.execute(
-                """SELECT m.* FROM rooms.outbox o
+                """SELECT m.*,EXISTS(SELECT 1 FROM rooms.initiation i WHERE i.message_id=m.id) AS initiated FROM rooms.outbox o
                 JOIN rooms.message m ON m.id=o.message_id JOIN rooms.room r ON r.id=m.room_id
                 WHERE o.event=%s AND r.scope=%s AND m.recipient=%s""",
                 (event, a.scope, a.name),
@@ -100,6 +101,23 @@ class Delivery:
                 (event,),
             ).fetchone()
             require(record["expires"] > now)
+            if (
+                operation in ("auto-fetch", "auto-answer")
+                or a.profile
+                or message["initiated"]
+            ):
+                authorized(a, now, "respond", message["author"], r["kind"])
+            if operation == "auto-fetch":
+                # Withhold the prompt when no further response is permitted.
+                # The atomic increment at write time is still authoritative.
+                spent = db.execute(
+                    "SELECT spent FROM rooms.reply_budget WHERE scope=%s AND grant_id=%s",
+                    (a.scope, a.grant),
+                ).fetchone()
+                require(not spent or spent["spent"] < a.budget)
+                operation = "fetch"
+            if operation == "auto-answer":
+                operation = "answer"
             if record["completed"] and operation != "answer":
                 raise Refusal()
             if operation == "delivered":

@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from .conversation import Conversations
 from .rooms import human, require
 from .tower import Refusal
 
@@ -41,6 +42,17 @@ class Select(Payload):
     recipient: str
 
 
+class Question(Payload):
+    recipient: str
+    body: str
+    key: str
+
+
+class Outcome(Payload):
+    key: str
+    confirm: str | None = None
+
+
 class Event(Payload):
     event: str
     generation: int = Field(ge=1, le=2**63 - 1)
@@ -69,6 +81,11 @@ INTERFACES = {
             "fetch",
             "ack",
             "answer",
+            "ask",
+            "outcome",
+            "auto-fetch",
+            "auto-answer",
+            "participants",
         ],
         "page": 50,
         "characters": 2000,
@@ -81,6 +98,7 @@ INTERFACES = {
 def create_app(rooms, delivery, resolve):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     tower = rooms.tower
+    conversations = Conversations(rooms, delivery.enabled)
 
     @app.middleware("http")
     async def boundary(request: Request, call_next):
@@ -168,10 +186,35 @@ def create_app(rooms, delivery, resolve):
 
     @app.post("/api/rooms/events/{operation}")
     def receive(operation: str, data: Event, a=identity):
-        require(operation in ("ack", "answer", "fetch"))
+        require(operation in ("ack", "answer", "fetch", "auto-fetch", "auto-answer"))
         return delivery.receive(
             a, data.event, data.generation, operation, data.body, data.key
         )
+
+    @app.post("/api/rooms/ask")
+    def ask(data: Question, a=identity):
+        return conversations.ask(a, **data.model_dump())
+
+    @app.post("/api/rooms/outcome")
+    def outcome(data: Outcome, a=identity):
+        return conversations.outcome(a, **data.model_dump())
+
+    @app.get("/api/rooms/participants")
+    def participants(a=identity):
+        human(a)
+        return {
+            "name": a.name,
+            "operator": a.operator,
+            "people": [
+                n
+                for n, k in rooms.directory[a.scope].items()
+                if k == "human" and n != a.name
+            ],
+        }
+
+    @app.get("/api/rooms/{room}/members")
+    def members(room: str, a=identity):
+        return rooms.members(a, room)
 
     @app.get("/api/rooms")
     def listing(a=identity):

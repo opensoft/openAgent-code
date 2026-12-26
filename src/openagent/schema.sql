@@ -80,3 +80,28 @@ CREATE TABLE IF NOT EXISTS rooms.publication (
 );
 GRANT USAGE ON SCHEMA rooms TO oa_rooms;
 GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA rooms TO oa_rooms;
+
+-- Feature 002. Retain the original room ledger and outbox.
+CREATE OR REPLACE FUNCTION tower.bound_sender(
+    s text, p text, sid text, at_time bigint, device_id text, runtime_id text, registered text
+) RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS $$
+    SELECT coalesce((
+        SELECT true FROM tower.presence b
+        WHERE b.scope=s AND b.principal=p AND b.session_id=sid AND NOT b.withdrawn
+          AND b.device=device_id AND b.runtime=runtime_id AND b.registration=registered
+          AND b.until_at>at_time FOR SHARE
+    ), false)
+$$;
+REVOKE ALL ON FUNCTION tower.bound_sender FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION tower.bound_sender TO oa_rooms;
+
+CREATE TABLE IF NOT EXISTS rooms.initiation (
+    scope text NOT NULL, author text NOT NULL, retry_key text NOT NULL,
+    session_id text NOT NULL, message_id text UNIQUE NOT NULL REFERENCES rooms.message,
+    confirmed bigint, PRIMARY KEY(scope,author,retry_key)
+);
+CREATE TABLE IF NOT EXISTS rooms.initiation_budget (
+    scope text NOT NULL, grant_id text NOT NULL, spent integer NOT NULL,
+    PRIMARY KEY(scope,grant_id)
+);
+GRANT SELECT, INSERT, UPDATE ON rooms.initiation,rooms.initiation_budget TO oa_rooms;

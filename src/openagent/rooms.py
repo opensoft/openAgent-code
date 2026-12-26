@@ -117,10 +117,27 @@ class Rooms:
                 (a.name, a.scope, self.clock()),
             ).fetchall()
 
-    def membership(self, a, room, action, target=None):
+    def members(self, a, room):
         human(a)
         with self.db() as db:
+            r = self.access(db, a, room)
+            rows = db.execute(
+                """SELECT principal FROM rooms.member
+                 WHERE room_id=%s AND state='joined' ORDER BY principal""",
+                (room,),
+            ).fetchall()
+            return {
+                "owner": r["owner_id"] == a.name,
+                "members": [i["principal"] for i in rows],
+            }
+
+    def membership(self, a, room, action, target=None):
+        with self.db() as db:
             r = self.lock(db, a, room)
+            if a.session:
+                from .conversation import agent_membership
+
+                agent_membership(db, a, r, action, self.clock())
             owner = r["owner_id"] == a.name
             if action == "archive":
                 require(owner)

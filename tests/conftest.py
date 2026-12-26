@@ -1,10 +1,15 @@
 import os
+import socket
 import sqlite3
+import threading
+import time
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
 import psycopg
 import pytest
+import uvicorn
 from agenttower.agents.mutex import AgentLockMap, RegisterLockMap
 from agenttower.agents.service import AgentService
 from agenttower.socket_api.methods import DaemonContext
@@ -12,6 +17,7 @@ from agenttower.socket_api.server import ControlServer, serve_forever_in_thread
 from agenttower.state.agents import insert_agent
 from agenttower.state.schema import CURRENT_SCHEMA_VERSION, open_registry
 
+from openagent.api import create_app
 from openagent.delivery import Delivery
 from openagent.rooms import Rooms
 from openagent.tower import Actor, Tower, discover
@@ -106,7 +112,7 @@ def tower(clock):
         pytest.fail("Use tests/run.sh with a disposable database")
     with psycopg.connect(ADMIN) as db:
         db.execute(SCHEMA.read_text())
-        db.execute("""TRUNCATE tower.assignment,tower.presence,rooms.publication,rooms.reply_budget,
+        db.execute("""TRUNCATE rooms.initiation,rooms.initiation_budget,tower.assignment,tower.presence,rooms.publication,rooms.reply_budget,
              rooms.delivery,rooms.outbox,rooms.message,rooms.member,rooms.room""")
     return Tower(TOWER, lambda: clock[0])
 
@@ -136,3 +142,34 @@ def delivery(rooms):
 @pytest.fixture
 def chat(rooms, actors):
     return rooms.create(actors["alice"], "Question", "direct", "bot")
+
+
+@contextmanager
+def serve(rooms, delivery, actors):
+    app = create_app(rooms, delivery, actors.get)
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        config = uvicorn.Config(
+            app, access_log=False, log_level="error", lifespan="off"
+        )
+        instance = uvicorn.Server(config)
+        thread = threading.Thread(
+            target=instance.run, kwargs={"sockets": [sock]}, daemon=True
+        )
+        thread.start()
+        try:
+            for _ in range(100):
+                if instance.started:
+                    break
+                time.sleep(0.02)
+            assert instance.started
+            yield "http://127.0.0.1:" + str(sock.getsockname()[1])
+        finally:
+            instance.should_exit = True
+            thread.join(3)
+
+
+@pytest.fixture
+def server(rooms, delivery, actors):
+    with serve(rooms, delivery, actors) as url:
+        yield url

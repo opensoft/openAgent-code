@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools==78.1.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openagent"
+version = "0.1.0rc1"
+description = "Shared conversation service and independent pull adapter for openAgent"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.168.5",
+    "httpx==0.29.0",
+    "psycopg[binary]==3.3.11",
+    "uvicorn==0.58.0",
+]
+
+[project.urls]
+Repository = "https://github.com/opensoft/openAgent-code"
+Documentation = "https://github.com/opensoft/openAgent"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["openagent"]
+namespaces = false
+
+[tool.setuptools.package-data]
+openagent = ["schema.sql", "web/*.js", "web/*.html", "web/*.css"]

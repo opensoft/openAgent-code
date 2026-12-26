@@ -22,22 +22,68 @@
           <circle cx="22" cy="18" r="1.7" fill="#c9ffbb" /></svg
         >openAgent
       </div>
-      <span class="tag">Isolated workspace</span>
+      <span class="tag"
+        >Isolated workspace · <strong id="identity">Connecting</strong></span
+      >
     </header>
     <main>
       <aside>
         <h2>Conversations</h2>
+        <details id="create">
+          <summary>New room</summary>
+          <form id="create-room">
+            <label for="kind">Audience</label>
+            <select id="kind">
+              <option value="private">Private</option>
+              <option value="open">Open</option>
+              <option id="general" value="general">General</option>
+            </select>
+            <label for="name">Room name</label>
+            <input id="name" required maxlength="96" autocomplete="off" />
+            <button>Create room</button>
+          </form>
+        </details>
         <nav id="rooms" aria-label="Your conversations"></nav>
         <form id="start">
           <label for="agent">Message an agent</label>
           <select id="agent" required></select>
-          <button id="new">New conversation</button>
+          <output id="presence"></output
+          ><button id="new">New conversation</button>
         </form>
       </aside>
       <section>
         <div class="top">
           <h1 id="title">Your inbox</h1>
           <button class="quiet" id="refresh">Refresh</button>
+        </div>
+        <div id="tools" hidden>
+          <form id="search">
+            <input
+              id="term"
+              aria-label="Search history"
+              placeholder="Search history"
+              maxlength="120"
+              type="search"
+            /><button class="quiet">Search</button
+            ><button type="button" id="clear" class="quiet" hidden>
+              Clear
+            </button>
+          </form>
+          <details id="manage">
+            <summary id="people">Members</summary>
+            <p id="roster"></p>
+            <form id="invite" hidden>
+              <select aria-label="Invite participant" id="candidate"></select
+              ><button>Invite</button>
+            </form>
+            <form id="remove" hidden>
+              <select aria-label="Revoke participant" id="member"></select
+              ><button>Revoke</button>
+            </form>
+            <button class="quiet" id="branch">Branch privately</button>
+            <button class="quiet" id="leave">Leave room</button>
+            <button class="quiet" id="archive">Archive room</button>
+          </details>
         </div>
         <form id="assign" hidden>
           <label for="session">Receiving session</label>
@@ -52,6 +98,16 @@
           </div>
         </div>
         <form id="compose" hidden>
+          <div class="line">
+            <select
+              id="target"
+              aria-label="Ask agent or post to room"
+              hidden
+            ></select>
+            <button id="cancel" type="button" class="quiet" hidden>
+              Cancel reply
+            </button>
+          </div>
           <textarea
             aria-label="Question"
             maxlength="2000"
