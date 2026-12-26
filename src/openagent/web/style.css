@@ -241,3 +241,126 @@ textarea {
     flex-wrap: wrap;
   }
 }
+[hidden] {
+  display: none !important;
+}
+input {
+  font: inherit;
+  font-size: 0.9rem;
+  color: inherit;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  padding: 9px 12px;
+}
+summary {
+  color: var(--accent);
+  font-size: 0.9rem;
+  cursor: pointer;
+  font-weight: 600;
+  padding: 8px 0;
+}
+#create-room {
+  display: grid;
+  gap: 0.45rem;
+}
+#tools {
+  display: flex;
+  padding: 8px 24px;
+  gap: 1rem;
+  align-items: center;
+  border-bottom: 1px solid var(--edge);
+  flex-wrap: wrap;
+}
+#search,
+#invite,
+#remove,
+.line {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+#search {
+  flex: 1;
+  min-width: 175px;
+}
+#invite,
+#remove {
+  margin-bottom: 10px;
+}
+#manage[open] {
+  width: 100%;
+  padding-bottom: 8px;
+}
+#roster,
+#presence {
+  font-size: 0.82rem;
+  color: var(--sub);
+  overflow-wrap: anywhere;
+  margin: 0 0 8px;
+}
+#target,
+#cancel {
+  margin-bottom: 8px;
+}
+.room-label,
+article small {
+  font-size: 0.76rem;
+  color: var(--sub);
+  display: block;
+}
+article button.quiet {
+  font-size: 0.78rem;
+  padding: 2px 6px;
+  background: transparent;
+}
+nav .invitation {
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--edge);
+  padding: 8px;
+  font-size: 0.87rem;
+  overflow-wrap: anywhere;
+}
+.invitation button {
+  width: auto;
+  display: inline-block;
+  padding: 4px 6px;
+}
+h1 {
+  overflow-wrap: anywhere;
+}
+aside,
+section {
+  overflow-y: auto;
+}
+#messages {
+  min-height: 125px;
+}
+@media (max-width: 720px) {
+  #tools {
+    padding: 6px 12px;
+    gap: 0.35rem;
+  }
+  #start {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #presence {
+    grid-row: 3;
+  }
+  nav {
+    flex: auto;
+  }
+  .tag {
+    font-size: 0.72rem;
+  }
+  .bottom {
+    gap: 0.3rem;
+  }
+  .bottom button {
+    flex-shrink: 0;
+  }
+  #receipt {
+    font-size: 0.74rem;
+  }
+}

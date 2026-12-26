@@ -1,45 +1,16 @@
-import socket
 import subprocess
-import threading
-import time
 from select import select
 
 import httpx
-import pytest
-import uvicorn
 
-from openagent.api import create_app
 from openagent.client import Receiver
-
-
-@pytest.fixture
-def server(rooms, delivery, actors):
-    app = create_app(rooms, delivery, actors.get)
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        config = uvicorn.Config(
-            app, access_log=False, log_level="error", lifespan="off"
-        )
-        instance = uvicorn.Server(config)
-        thread = threading.Thread(
-            target=instance.run, kwargs={"sockets": [sock]}, daemon=True
-        )
-        thread.start()
-        try:
-            for _ in range(100):
-                if instance.started:
-                    break
-                time.sleep(0.02)
-            assert instance.started
-            yield "http://127.0.0.1:" + str(sock.getsockname()[1])
-        finally:
-            instance.should_exit = True
-            thread.join(3)
 
 
 def test_independent_browser_exchange(server):
     receiver = Receiver(server, "session-1")
     receiver.renew()
+    competitor = Receiver(server, "session-2")
+    competitor.renew()
     with subprocess.Popen(
         ["node", "tests/browser.cjs", server],
         text=True,
@@ -49,6 +20,7 @@ def test_independent_browser_exchange(server):
         try:
             assert select([proc.stdout], [], [], 15)[0]
             assert proc.stdout.readline().strip() == "pending"
+            assert competitor.poll() == []
             (event,) = receiver.poll()
             question = receiver.receive(event)
             assert question["author"] == "alice"
@@ -65,6 +37,7 @@ def test_independent_browser_exchange(server):
             assert not receiver.poll()
             receiver.withdraw()
         finally:
+            competitor.close()
             receiver.close()
             if proc.poll() is None:
                 proc.kill()

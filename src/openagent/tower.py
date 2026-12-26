@@ -15,6 +15,13 @@ class Refusal(Exception):
 
 
 @dataclass(frozen=True)
+class Profile:
+    peers: frozenset[str]
+    operations: frozenset[str]
+    kinds: frozenset[str]
+
+
+@dataclass(frozen=True)
 class Actor:
     # Resolved by a trusted identity provider, never accepted as request fields.
     scope: str
@@ -28,6 +35,7 @@ class Actor:
     budget: int = 0
     grant_until: int = 0
     operator: bool = False
+    profile: Profile | None = None
 
 
 def discover(socket: Path, allowed: dict[str, Actor]) -> list[Actor]:

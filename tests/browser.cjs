@@ -37,6 +37,11 @@ async function device(browser, viewport) {
       () => document.querySelector("#agent").value === "bot",
     );
     await page.getByRole("button", { name: "New conversation" }).click();
+    await page.locator("#session").selectOption("session-1");
+    await page.locator("#assign button").click();
+    await page
+      .getByText("Receiving session assigned.", { exact: true })
+      .waitFor();
     await page
       .getByLabel("Question", { exact: true })
       .fill("Which test is due? <b>literal</b>");
