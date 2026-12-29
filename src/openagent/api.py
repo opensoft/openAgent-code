@@ -104,16 +104,16 @@ def create_app(rooms, delivery, resolve):
     async def boundary(request: Request, call_next):
         if request.url.path.startswith("/api/"):
             name = request.url.path.split("/")[2]
-            major = request.headers.get("x-api-major")
-            semantics = request.headers.get("x-authorization-profile")
-            required = set(
-                filter(None, request.headers.get("x-require", "").split(","))
-            )
+            # Read every header line. A repeated version or profile is ambiguous.
+            major = request.headers.getlist("x-api-major")
+            semantics = request.headers.getlist("x-authorization-profile")
+            required = ",".join(request.headers.getlist("x-require")).split(",")
+            required = set(filter(None, map(str.strip, required)))
             desc = INTERFACES.get(name)
             if (
                 not desc
-                or major != str(desc["major"])
-                or semantics != desc["auth"]
+                or major != [str(desc["major"])]
+                or semantics != [desc["auth"]]
                 or not required.issubset(desc["operations"])
             ):
                 return JSONResponse({"error": "incompatible"}, status_code=409)
