@@ -126,7 +126,9 @@ def create_app(rooms, delivery, resolve):
         return response
 
     def actor(request: Request):
-        prefix, _, value = request.headers.get("authorization", "").partition(" ")
+        # A gateway may have checked a different line. Never choose between two.
+        lines = request.headers.getlist("authorization")
+        prefix, _, value = (lines[0] if len(lines) == 1 else "").partition(" ")
         a = resolve(value) if prefix == "Bearer" and value else None
         if not a:
             raise Refusal("sign_in", 401)
