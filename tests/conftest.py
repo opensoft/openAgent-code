@@ -147,7 +147,8 @@ def chat(rooms, actors):
 @contextmanager
 def serve(rooms, delivery, actors):
     app = create_app(rooms, delivery, actors.get)
-    with socket.socket() as sock:
+    # asyncio disables Nagle only for an explicit TCP protocol number.
+    with socket.socket(proto=socket.IPPROTO_TCP) as sock:
         sock.bind(("127.0.0.1", 0))
         config = uvicorn.Config(
             app, access_log=False, log_level="error", lifespan="off"

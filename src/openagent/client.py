@@ -31,6 +31,7 @@ class Receiver:
                     or not required.issubset(desc["operations"])
                 ):
                     raise ValueError("incompatible")
+            self._operations = frozenset(caps["rooms"]["operations"])
         except Exception:
             self.close()
             raise
@@ -81,12 +82,19 @@ class Receiver:
     def join(self, room, action="join"):
         return self._send(room + "/membership", {"action": action})
 
+    def _supported(self, *operations):
+        """Refuse locally. No conversation data leaves for an absent operation."""
+        if not self._operations.issuperset(operations):
+            raise ValueError("incompatible")
+
     def _send(self, path, payload):
+        operation = path.rsplit("/", 1)[-1]
+        self._supported(operation)
         return (
             self.http.post(
                 "/api/rooms/" + path,
                 json=payload,
-                headers={"X-Require": path.rsplit("/", 1)[-1]},
+                headers={"X-Require": operation},
             )
             .raise_for_status()
             .json()
@@ -94,6 +102,8 @@ class Receiver:
 
     def automatic(self, event, responder):
         """Fetch only with a current server grant. Responder receives plain data."""
+        # Delivery and acknowledgement must not commit without a way to answer.
+        self._supported("auto-fetch", "auto-answer")
         key = event["event"], event["generation"]
         if self._declined.get(key, 0) > monotonic():
             return None
@@ -116,6 +126,7 @@ class Receiver:
         """Bounded polling with backoff. A stopped or withdrawn session cannot renew itself."""
         if interval <= 0:
             raise ValueError("positive polling interval required")
+        self._supported("auto-fetch", "auto-answer")
         renewal = 0
         delay = interval
         while not stop.is_set():

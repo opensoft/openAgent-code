@@ -55,7 +55,7 @@ The runner mounts this directory in place of `src/`. It exercises the installed 
 | Handoffs | [integrations.py](src/openagent/integrations.py) | The approval owner must provide a stable, globally unique publication ID for an exact approved revision and destination. The board adapter must deduplicate that ID. |
 | Offline recovery | [recovery.py](src/openagent/recovery.py) | Keep service traffic suspended. Use independent current admission and delivery decisions before restart. Rebuild presence with fresh session IDs. |
 
-Read `GET /capabilities` first. Requests under `/api/tower` and `/api/rooms` must provide the component's `X-API-Major`, `X-Authorization-Profile` and an externally resolved bearer identity. Use `X-Require` for mandatory operations. Each configured scope represents a single authorized domain, community and project context. Create separate scopes for distinct audiences.
+Read `GET /capabilities` first. Requests under `/api/tower` and `/api/rooms` must provide the component's `X-API-Major`, `X-Authorization-Profile` and an externally resolved bearer identity. Send the major and profile headers once each. The service refuses repeated lines. Use `X-Require` for mandatory operations, separated by commas. Each configured scope represents a single authorized domain, community and project context. Create separate scopes for distinct audiences.
 
 For pull delivery, process each `event` and `generation` together. Page with `after` using the last event ID. Start each new polling pass from the beginning to pick up new events and redeliveries. A reply retry uses the original event key. An expired or uncertain outcome requires receipt reconciliation. A notification never contains a prompt or executable operation.
 
