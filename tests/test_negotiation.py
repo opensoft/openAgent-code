@@ -75,7 +75,7 @@ def roster(actors):
 
 
 class Exchange:
-    """Try each request with every unsupported declaration, then once correctly."""
+    """Try each request with unsupported declarations and ambiguous identities first."""
 
     def __init__(self, http, ledger, resolved):
         self.http, self.ledger, self.resolved = http, ledger, resolved
@@ -85,12 +85,12 @@ class Exchange:
         self.paths.add((method, "/api/" + path))
         before = self.ledger()
 
-        def request(headers):
+        def request(headers, tokens=(who,)):
             return self.http.request(
                 method,
                 "/api/" + path,
                 json=body,
-                headers=[("authorization", "Bearer " + who), *headers],
+                headers=[*(("authorization", "Bearer " + t) for t in tokens), *headers],
             )
 
         self.resolved.clear()
@@ -100,6 +100,12 @@ class Exchange:
             assert response.json() == {"error": "incompatible"}, (label, path)
             assert not self.resolved, (label, path)
             assert self.ledger() == before, (label, path)
+        for tokens in ((), (who, who), (who, "bob"), ("bob", who)):
+            response = request(SUPPORTED, tokens)
+            assert response.status_code == 401, (tokens, path)
+            assert response.json() == {"error": "sign_in"}, (tokens, path)
+            assert not self.resolved, (tokens, path)
+            assert self.ledger() == before, (tokens, path)
         response = request(SUPPORTED)
         assert response.status_code == 200, (path, response.text)
         return response.json(), self.ledger() != before

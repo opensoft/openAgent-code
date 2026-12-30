@@ -95,6 +95,15 @@ INTERFACES = {
 }
 
 
+def bearer(request):
+    """Return the only token. A gateway may have checked a different line."""
+    lines = request.headers.getlist("authorization")
+    if len(lines) != 1:
+        return None
+    scheme, _, token = lines[0].partition(" ")
+    return token if scheme == "Bearer" else None
+
+
 def create_app(rooms, delivery, resolve):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     tower = rooms.tower
@@ -126,8 +135,8 @@ def create_app(rooms, delivery, resolve):
         return response
 
     def actor(request: Request):
-        prefix, _, value = request.headers.get("authorization", "").partition(" ")
-        a = resolve(value) if prefix == "Bearer" and value else None
+        token = bearer(request)
+        a = resolve(token) if token else None
         if not a:
             raise Refusal("sign_in", 401)
         expected = rooms.person(a, a.name)
