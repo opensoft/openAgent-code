@@ -14,7 +14,7 @@ See the [operational guide](OPERATIONS.md) for agent initiation, approved idle r
 
 Use Linux x86-64, Docker, Bash, Git and npm. Use a local checkout of [AgentTower at the tested revision](https://github.com/opensoft/AgentTower/tree/8a27d21613fc127681d4c5aa2c5b063618276545). The adapter imports its Python client and the tests instantiate its registry, agent service and local socket server. The checkout is mounted read-only. No live daemon, agent account, user profile, board or hosted database participates.
 
-Run from this repository or the assembly's `code/` directory. Set `AGENTTOWER_SRC` to the absolute path of that checkout's `src/` directory. Dependency preparation needs network access. The suite runs with a separate network namespace containing only loopback.
+Run from this repository or the assembly's `code/` directory. Set `AGENTTOWER_SRC` to the absolute path of that checkout's `src/` directory. The runner refuses a checkout at any other commit, or one with modified tracked files. Dependency preparation needs network access. The suite runs with a separate network namespace containing only loopback.
 
 ```sh
 export AGENTTOWER_SRC=/absolute/path/to/AgentTower/src
