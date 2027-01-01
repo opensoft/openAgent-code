@@ -9,6 +9,17 @@ src=${OPENAGENT_TEST_SRC:-"$PWD/src"}
 [[ "$src" = /* && -f "$src/openagent/schema.sql" && -f "$src/openagent/web/index.html" ]]
 [[ -d .venv/isolated/psycopg ]]
 [[ -d "$AGENTTOWER_SRC/agenttower" ]]
+# Refuse an AgentTower checkout that is not the tested revision README.md names.
+AGENTTOWER_COMMIT=8a27d21613fc127681d4c5aa2c5b063618276545
+tower_head=$(git -C "$AGENTTOWER_SRC" rev-parse HEAD 2>/dev/null) || tower_head=
+if [[ "$tower_head" != "$AGENTTOWER_COMMIT" ]]; then
+  echo "tests/run.sh: AgentTower is at ${tower_head:-no git commit}; the tested revision is $AGENTTOWER_COMMIT" >&2
+  exit 1
+fi
+if [[ -n "$(git -C "$AGENTTOWER_SRC" status --porcelain --untracked-files=no)" ]]; then
+  echo "tests/run.sh: the AgentTower checkout has modified tracked files" >&2
+  exit 1
+fi
 [[ -d "$JS_DEPS/playwright" ]]
 pg=$(docker run -d --rm --pull=never --network none --tmpfs /var/lib/postgresql/data:rw,size=256m \
   -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=openagent_test \
